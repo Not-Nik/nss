@@ -521,6 +521,9 @@ sec_DerSignData(PLArenaPool *arena, SECItem *result,
             case ecKey:
                 algID = SEC_OID_ANSIX962_ECDSA_SHA256_SIGNATURE;
                 break;
+            case edKey:
+                algID = SEC_OID_ED25519_SIGNATURE;
+                break;
             default:
                 PORT_SetError(SEC_ERROR_INVALID_KEY);
                 return SECFailure;
@@ -740,6 +743,9 @@ SEC_GetSignatureAlgorithmOidTag(KeyType keyType, SECOidTag hashAlgTag)
                 default:
                     break;
             }
+        case edKey:
+            sigTag = SEC_OID_ED25519_SIGNATURE;
+            break;
         default:
             break;
     }

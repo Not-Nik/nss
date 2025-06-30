@@ -325,6 +325,7 @@ SECStatus NSS_UnregisterShutdown(NSS_ShutdownFunc sFunc, void *appData);
 #define NSS_KEY_SIZE_POLICY_ALL_FLAGS 0x0f
 
 #define NSS_ECC_MIN_KEY_SIZE 0x011
+#define NSS_EDDSA_MIN_KEY_SIZE 0x12
 
 /*
  * Set and get global options for the NSS library.

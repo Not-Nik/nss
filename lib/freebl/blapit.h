@@ -93,6 +93,8 @@ typedef int __BLAPI_DEPRECATED __attribute__((deprecated));
 #define EC_POINT_FORM_HYBRID_Y0 0x06
 #define EC_POINT_FORM_HYBRID_Y1 0x07
 
+#define EDDSA_SIGNATURE_LEN 64 /* Bytes */
+
 /*
  * Number of bytes each hash algorithm produces
  */

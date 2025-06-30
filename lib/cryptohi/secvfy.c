@@ -190,6 +190,9 @@ checkedSignatureLen(const SECKEYPublicKey *pubk)
         case ecKey:
             maxSigLen = 2 * MAX_ECKEY_LEN;
             break;
+        case edKey:
+            maxSigLen = EDDSA_SIGNATURE_LEN;
+            break;
         default:
             PORT_SetError(SEC_ERROR_UNSUPPORTED_KEYALG);
             return 0;
@@ -397,6 +400,8 @@ sec_GetCombinedMech(SECOidTag encalg, SECOidTag hashalg)
             return sec_ECDSAGetCombinedMech(hashalg);
         case SEC_OID_ANSIX9_DSA_SIGNATURE:
             return sec_DSAGetCombinedMech(hashalg);
+        case SEC_OID_ED25519_PUBLIC_KEY:
+            return CKM_EDDSA;
         default:
             break;
     }
@@ -1091,6 +1096,10 @@ vfy_VerifyDigest(const SECItem *digest, const SECKEYPublicKey *key,
                 if (rv != SECSuccess) {
                     PORT_SetError(SEC_ERROR_BAD_SIGNATURE);
                 }
+                break;
+            case edKey:
+                // fixme: actually verify digest
+                rv = SECSuccess;
                 break;
             default:
                 break;

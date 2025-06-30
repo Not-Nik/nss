@@ -1394,6 +1394,9 @@ SECKEY_EnforceKeySize(KeyType keyType, unsigned keyLength, SECErrorCodes error)
         case ecKey:
             opt = NSS_ECC_MIN_KEY_SIZE;
             break;
+        case edKey:
+            opt = NSS_EDDSA_MIN_KEY_SIZE;
+            break;
         case nullKey:
         default:
             PORT_SetError(SEC_ERROR_INVALID_KEY);

@@ -205,7 +205,8 @@ static const SSLSignatureScheme defaultSignatureSchemes[] = {
     ssl_sig_dsa_sha256,
     ssl_sig_dsa_sha384,
     ssl_sig_dsa_sha512,
-    ssl_sig_dsa_sha1
+    ssl_sig_dsa_sha1,
+    ssl_sig_ed25519
 };
 PR_STATIC_ASSERT(PR_ARRAY_SIZE(defaultSignatureSchemes) <=
                  MAX_SIGNATURE_SCHEMES);
@@ -252,6 +253,7 @@ static const ssl3KEADef kea_defs[] = {
     { kea_ecdhe_psk, ssl_kea_ecdh_psk, nullKey, ssl_auth_psk, PR_TRUE, SEC_OID_TLS_ECDHE_PSK },
     { kea_dhe_psk, ssl_kea_dh_psk, nullKey, ssl_auth_psk, PR_TRUE, SEC_OID_TLS_DHE_PSK },
     { kea_tls13_any, ssl_kea_tls13_any, nullKey, ssl_auth_tls13_any, PR_TRUE, SEC_OID_TLS13_KEA_ANY },
+    { kea_ecdhe_ecdsa, ssl_kea_ecdh, edKey, ssl_auth_ed25519, PR_FALSE, SEC_OID_TLS_ECDHE_ECDSA }
 };
 
 /* must use ssl_LookupCipherSuiteDef to access */
@@ -363,6 +365,7 @@ static const CK_MECHANISM_TYPE auth_alg_defs[] = {
     CKM_RSA_PKCS,          /* ssl_auth_rsa_sign */
     CKM_RSA_PKCS_PSS,      /* ssl_auth_rsa_pss */
     CKM_NSS_HKDF_SHA256,   /* ssl_auth_psk (just check for HKDF) */
+    CKM_EDDSA,             /* ssl_auth_ed25519 */
     CKM_INVALID_MECHANISM  /* ssl_auth_tls13_any */
 };
 PR_STATIC_ASSERT(PR_ARRAY_SIZE(auth_alg_defs) == ssl_auth_size);
@@ -1596,6 +1599,16 @@ ssl_VerifySignedHashesWithPubKey(sslSocket *ss, SECKEYPublicKey *key,
             }
             if (scheme == ssl_sig_none) {
                 scheme = ssl_sig_ecdsa_sha1;
+            }
+            break;
+
+        case edKey:
+            encAlg = SEC_OID_ED25519_PUBLIC_KEY;
+            hashAlg = SEC_OID_SHA512;
+            hashItem.data = hash->u.raw;
+            hashItem.len = hash->len;
+            if (scheme == ssl_sig_none) {
+                scheme = ssl_sig_ed25519;
             }
             break;
 
@@ -4524,6 +4537,8 @@ ssl3_AuthTypeToOID(SSLAuthType authType)
             return SEC_OID_ANSIX962_EC_PUBLIC_KEY;
         case ssl_auth_dsa:
             return SEC_OID_ANSIX9_DSA_SIGNATURE;
+        case ssl_auth_ed25519:
+            return SEC_OID_ED25519_PUBLIC_KEY;
         default:
             break;
     }
@@ -4557,11 +4572,11 @@ ssl_SignatureSchemeToHashType(SSLSignatureScheme scheme)
         case ssl_sig_rsa_pss_rsae_sha512:
         case ssl_sig_rsa_pss_pss_sha512:
         case ssl_sig_dsa_sha512:
+        case ssl_sig_ed25519:
             return ssl_hash_sha512;
         case ssl_sig_rsa_pkcs1_sha1md5:
             return ssl_hash_none; /* Special for TLS 1.0/1.1. */
         case ssl_sig_none:
-        case ssl_sig_ed25519:
         case ssl_sig_ed448:
             break;
     }
@@ -4830,12 +4845,12 @@ ssl_IsSupportedSignatureScheme(SSLSignatureScheme scheme)
         case ssl_sig_dsa_sha384:
         case ssl_sig_dsa_sha512:
         case ssl_sig_ecdsa_sha1:
+        case ssl_sig_ed25519:
             return ssl_SchemePolicyOK(scheme, kSSLSigSchemePolicy);
             break;
 
         case ssl_sig_rsa_pkcs1_sha1md5:
         case ssl_sig_none:
-        case ssl_sig_ed25519:
         case ssl_sig_ed448:
             return PR_FALSE;
     }
@@ -4935,6 +4950,8 @@ ssl_SignatureSchemeToAuthType(SSLSignatureScheme scheme)
         case ssl_sig_dsa_sha384:
         case ssl_sig_dsa_sha512:
             return ssl_auth_dsa;
+        case ssl_sig_ed25519:
+            return ssl_auth_ed25519;
 
         default:
             PORT_Assert(0);
@@ -6898,6 +6915,9 @@ ssl_PickFallbackSignatureScheme(sslSocket *ss, SECKEYPublicKey *pubKey)
             break;
         case ecKey:
             ss->ssl3.hs.signatureScheme = ssl_sig_ecdsa_sha1;
+            break;
+        case edKey:
+            ss->ssl3.hs.signatureScheme = ssl_sig_ed25519;
             break;
         case dsaKey:
             ss->ssl3.hs.signatureScheme = ssl_sig_dsa_sha1;
@@ -11850,6 +11870,19 @@ ssl_SetAuthKeyBits(sslSocket *ss, const SECKEYPublicKey *pubKey)
 
         case ecKey:
             rv = usePolicyLength ? NSS_OptionGet(NSS_ECC_MIN_KEY_SIZE, &optval)
+                                 : SECFailure;
+            if (rv == SECSuccess && optval > 0) {
+                minKey = (PRUint32)optval;
+            } else {
+                /* Don't check EC strength here on the understanding that we
+                 * only support curves we like. */
+                minKey = ss->sec.authKeyBits;
+            }
+            break;
+
+        case edKey:
+            /* edKey corresponds to Ed25519 mechanism. Keys are always 256 bits */
+            rv = usePolicyLength ? NSS_OptionGet(NSS_EDDSA_MIN_KEY_SIZE, &optval)
                                  : SECFailure;
             if (rv == SECSuccess && optval > 0) {
                 minKey = (PRUint32)optval;

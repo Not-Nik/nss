@@ -28,6 +28,7 @@ struct nssOps {
     PRInt32 defaultLocks;
     PRInt32 keySizePolicyFlags;
     PRInt32 eccMinKeySize;
+    PRInt32 eddsaMinKeySize;
 };
 
 static struct nssOps nss_ops = {
@@ -94,6 +95,9 @@ NSS_OptionSet(PRInt32 which, PRInt32 value)
         case NSS_ECC_MIN_KEY_SIZE:
             nss_ops.eccMinKeySize = value;
             break;
+        case NSS_EDDSA_MIN_KEY_SIZE:
+            nss_ops.eddsaMinKeySize = value;
+            break;
         default:
             PORT_SetError(SEC_ERROR_INVALID_ARGS);
             rv = SECFailure;
@@ -144,6 +148,9 @@ NSS_OptionGet(PRInt32 which, PRInt32 *value)
             break;
         case NSS_ECC_MIN_KEY_SIZE:
             *value = nss_ops.eccMinKeySize;
+            break;
+        case NSS_EDDSA_MIN_KEY_SIZE:
+            *value = nss_ops.eddsaMinKeySize;
             break;
         default:
             rv = SECFailure;

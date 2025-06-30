@@ -510,6 +510,7 @@ static const optionFreeDef freeOptList[] = {
     { CIPHER_NAME("DH-MIN"), NSS_DH_MIN_KEY_SIZE },
     { CIPHER_NAME("DSA-MIN"), NSS_DSA_MIN_KEY_SIZE },
     { CIPHER_NAME("ECC-MIN"), NSS_ECC_MIN_KEY_SIZE },
+    { CIPHER_NAME("EDDSA-MIN"), NSS_EDDSA_MIN_KEY_SIZE },
     /* what operations doe the key size apply to */
     { CIPHER_NAME("KEY-SIZE-FLAGS"), NSS_KEY_SIZE_POLICY_FLAGS },
     /* constraints on SSL Protocols */

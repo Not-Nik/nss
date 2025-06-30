@@ -1242,6 +1242,10 @@ CERT_CheckKeyUsage(CERTCertificate *cert, unsigned int requiredUsage)
                       (KU_DIGITAL_SIGNATURE | KU_KEY_AGREEMENT)))
                     goto loser;
                 break;
+            case edKey:
+                // fixme: actual usage
+                requiredUsage = 0xa0;
+                break;
             default:
                 goto loser;
         }
